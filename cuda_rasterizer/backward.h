@@ -50,7 +50,9 @@ namespace BACKWARD
 		float* dm_wd2_sum,
 		float* dm_wd3_sum,
 		float* dm_wd4_sum,
-		float* dm_n_rays);
+		float* dm_n_rays,
+		float* dL_dmean2D_sx_sum,
+		float* dL_dmean2D_sy_sum);
 
 	void preprocess(
 		int P, int D, int M,

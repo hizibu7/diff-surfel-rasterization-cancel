@@ -171,7 +171,9 @@ renderCUDA(
 	float* __restrict__ dm_wd2_sum,
 	float* __restrict__ dm_wd3_sum,
 	float* __restrict__ dm_wd4_sum,
-	float* __restrict__ dm_n_rays)
+	float* __restrict__ dm_n_rays,
+	float* __restrict__ dL_dmean2D_sx_sum,
+	float* __restrict__ dL_dmean2D_sy_sum)
 {
 	// We rasterize again. Compute necessary block info.
 	auto block = cg::this_thread_block();
@@ -454,6 +456,10 @@ renderCUDA(
 				if (dL_dmean2D_norm_sum != nullptr) {
 					float mx=dL_dG*dG_ddelx, my=dL_dG*dG_ddely;
 					atomicAdd(&dL_dmean2D_norm_sum[global_id], sqrtf(mx*mx+my*my));
+				}
+				if (dL_dmean2D_sx_sum != nullptr) {
+					atomicAdd(&dL_dmean2D_sx_sum[global_id], dL_dG*dG_ddelx);
+					atomicAdd(&dL_dmean2D_sy_sum[global_id], dL_dG*dG_ddely);
 				}
 				// // Propagate the gradients of depth
 				atomicAdd(&dL_dtransMat[global_id * 9 + 6],  s.x * dL_dz);
@@ -749,7 +755,9 @@ void BACKWARD::render(
 	float* dm_wd2_sum,
 	float* dm_wd3_sum,
 	float* dm_wd4_sum,
-	float* dm_n_rays)
+	float* dm_n_rays,
+	float* dL_dmean2D_sx_sum,
+	float* dL_dmean2D_sy_sum)
 {
 	renderCUDA<NUM_CHANNELS> << <grid, block >> >(
 		ranges,
@@ -780,6 +788,8 @@ void BACKWARD::render(
 		dm_wd2_sum,
 		dm_wd3_sum,
 		dm_wd4_sum,
-		dm_n_rays
+		dm_n_rays,
+		dL_dmean2D_sx_sum,
+		dL_dmean2D_sy_sum
 		);
 }
