@@ -166,6 +166,8 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, torch::Te
 	const torch::Tensor& dm_wd3_sum,
 	const torch::Tensor& dm_wd4_sum,
 	const torch::Tensor& dm_n_rays,
+	const torch::Tensor& dL_dmean2D_sx_sum,
+	const torch::Tensor& dL_dmean2D_sy_sum,
 	const bool debug) 
 {
 
@@ -246,6 +248,8 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, torch::Te
 	  dm_wd3_sum.numel() > 0 ? dm_wd3_sum.contiguous().data<float>() : nullptr,
 	  dm_wd4_sum.numel() > 0 ? dm_wd4_sum.contiguous().data<float>() : nullptr,
 	  dm_n_rays.numel() > 0 ? dm_n_rays.contiguous().data<float>() : nullptr,
+	  dL_dmean2D_sx_sum.numel() > 0 ? dL_dmean2D_sx_sum.contiguous().data<float>() : nullptr,
+	  dL_dmean2D_sy_sum.numel() > 0 ? dL_dmean2D_sy_sum.contiguous().data<float>() : nullptr,
 	  debug);
   }
 
