@@ -383,6 +383,8 @@ void CudaRasterizer::Rasterizer::backward(
 	float* dm_wd3_sum,
 	float* dm_wd4_sum,
 	float* dm_n_rays,
+	float* dL_dmean2D_sx_sum,
+	float* dL_dmean2D_sy_sum,
 	bool debug)
 {
 	GeometryState geomState = GeometryState::fromChunk(geom_buffer, P);
@@ -437,7 +439,9 @@ void CudaRasterizer::Rasterizer::backward(
 		dm_wd2_sum,
 		dm_wd3_sum,
 		dm_wd4_sum,
-		dm_n_rays), debug)
+		dm_n_rays,
+		dL_dmean2D_sx_sum,
+		dL_dmean2D_sy_sum), debug)
 
 	// Take care of the rest of preprocessing. Was the precomputed covariance
 	// given to us or a scales/rot pair? If precomputed, pass that. If not,
