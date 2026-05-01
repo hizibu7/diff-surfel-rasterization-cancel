@@ -40,7 +40,17 @@ namespace BACKWARD
 		float3* dL_dmean2D,
 		float* dL_dnormal3D,
 		float* dL_dopacity,
-		float* dL_dcolors);
+		float* dL_dcolors,
+		float* dL_dtransMat_norm_sum,
+		float* dL_dmean2D_norm_sum,
+		float* dL_dnormal3D_norm_sum,
+		float* dL_dopacity_norm_sum,
+		float* dm_w_sum,
+		float* dm_wd_sum,
+		float* dm_wd2_sum,
+		float* dm_wd3_sum,
+		float* dm_wd4_sum,
+		float* dm_n_rays);
 
 	void preprocess(
 		int P, int D, int M,

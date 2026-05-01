@@ -83,6 +83,16 @@ namespace CudaRasterizer
 			float* dL_dsh,
 			float* dL_dscale,
 			float* dL_drot,
+			float* dL_dtransMat_norm_sum,
+			float* dL_dmean2D_norm_sum,
+			float* dL_dnormal3D_norm_sum,
+			float* dL_dopacity_norm_sum,
+			float* dm_w_sum,
+			float* dm_wd_sum,
+			float* dm_wd2_sum,
+			float* dm_wd3_sum,
+			float* dm_wd4_sum,
+			float* dm_n_rays,
 			bool debug);
 	};
 };

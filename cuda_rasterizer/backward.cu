@@ -161,7 +161,17 @@ renderCUDA(
 	float3* __restrict__ dL_dmean2D,
 	float* __restrict__ dL_dnormal3D,
 	float* __restrict__ dL_dopacity,
-	float* __restrict__ dL_dcolors)
+	float* __restrict__ dL_dcolors,
+	float* __restrict__ dL_dtransMat_norm_sum,
+	float* __restrict__ dL_dmean2D_norm_sum,
+	float* __restrict__ dL_dnormal3D_norm_sum,
+	float* __restrict__ dL_dopacity_norm_sum,
+	float* __restrict__ dm_w_sum,
+	float* __restrict__ dm_wd_sum,
+	float* __restrict__ dm_wd2_sum,
+	float* __restrict__ dm_wd3_sum,
+	float* __restrict__ dm_wd4_sum,
+	float* __restrict__ dm_n_rays)
 {
 	// We rasterize again. Compute necessary block info.
 	auto block = cg::this_thread_block();
@@ -370,6 +380,10 @@ renderCUDA(
 			dL_dalpha += (1 - accum_alpha_rec) * dL_daccum;
 
 			// Propagate gradients to per-Gaussian normals
+			if (dL_dnormal3D_norm_sum != nullptr) {
+				float nsq=dL_dnormal2D[0]*dL_dnormal2D[0]+dL_dnormal2D[1]*dL_dnormal2D[1]+dL_dnormal2D[2]*dL_dnormal2D[2];
+				atomicAdd(&dL_dnormal3D_norm_sum[global_id], alpha*T*sqrtf(nsq));
+			}
 			for (int ch = 0; ch < 3; ch++) {
 				accum_normal_rec[ch] = last_alpha * last_normal[ch] + (1.f - last_alpha) * accum_normal_rec[ch];
 				last_normal[ch] = normal[ch];
@@ -427,20 +441,37 @@ renderCUDA(
 				atomicAdd(&dL_dtransMat[global_id * 9 + 6],  dL_dTw.x);
 				atomicAdd(&dL_dtransMat[global_id * 9 + 7],  dL_dTw.y);
 				atomicAdd(&dL_dtransMat[global_id * 9 + 8],  dL_dTw.z);
+				if (dL_dtransMat_norm_sum != nullptr) {
+					float ts = dL_dTu.x*dL_dTu.x + dL_dTu.y*dL_dTu.y + dL_dTu.z*dL_dTu.z + dL_dTv.x*dL_dTv.x + dL_dTv.y*dL_dTv.y + dL_dTv.z*dL_dTv.z + dL_dTw.x*dL_dTw.x + dL_dTw.y*dL_dTw.y + dL_dTw.z*dL_dTw.z;
+					atomicAdd(&dL_dtransMat_norm_sum[global_id], sqrtf(ts));
+				}
 			} else {
 				// // Update gradients w.r.t. center of Gaussian 2D mean position
 				const float dG_ddelx = -G * FilterInvSquare * d.x;
 				const float dG_ddely = -G * FilterInvSquare * d.y;
 				atomicAdd(&dL_dmean2D[global_id].x, dL_dG * dG_ddelx); // not scaled
 				atomicAdd(&dL_dmean2D[global_id].y, dL_dG * dG_ddely); // not scaled
+				if (dL_dmean2D_norm_sum != nullptr) {
+					float mx=dL_dG*dG_ddelx, my=dL_dG*dG_ddely;
+					atomicAdd(&dL_dmean2D_norm_sum[global_id], sqrtf(mx*mx+my*my));
+				}
 				// // Propagate the gradients of depth
 				atomicAdd(&dL_dtransMat[global_id * 9 + 6],  s.x * dL_dz);
 				atomicAdd(&dL_dtransMat[global_id * 9 + 7],  s.y * dL_dz);
 				atomicAdd(&dL_dtransMat[global_id * 9 + 8],  dL_dz);
+				if (dL_dtransMat_norm_sum != nullptr) {
+					float dzx=s.x*dL_dz, dzy=s.y*dL_dz;
+					float ts=dzx*dzx+dzy*dzy+dL_dz*dL_dz;
+					atomicAdd(&dL_dtransMat_norm_sum[global_id], sqrtf(ts));
+				}
 			}
 
 			// Update gradients w.r.t. opacity of the Gaussian
 			atomicAdd(&(dL_dopacity[global_id]), G * dL_dalpha);
+			if (dL_dopacity_norm_sum != nullptr) {
+				atomicAdd(&dL_dopacity_norm_sum[global_id], fabsf(G * dL_dalpha));
+			}
+			if (dm_w_sum != nullptr) { atomicAdd(&dm_n_rays[global_id], 1.0f); atomicAdd(&dm_w_sum[global_id],w); atomicAdd(&dm_wd_sum[global_id],w*final_D); atomicAdd(&dm_wd2_sum[global_id],w*final_D*final_D); atomicAdd(&dm_wd3_sum[global_id],w*final_D*final_D*final_D); atomicAdd(&dm_wd4_sum[global_id],w*final_D*final_D*final_D*final_D); }
 		}
 	}
 }
@@ -708,7 +739,17 @@ void BACKWARD::render(
 	float3* dL_dmean2D,
 	float* dL_dnormal3D,
 	float* dL_dopacity,
-	float* dL_dcolors)
+	float* dL_dcolors,
+	float* dL_dtransMat_norm_sum,
+	float* dL_dmean2D_norm_sum,
+	float* dL_dnormal3D_norm_sum,
+	float* dL_dopacity_norm_sum,
+	float* dm_w_sum,
+	float* dm_wd_sum,
+	float* dm_wd2_sum,
+	float* dm_wd3_sum,
+	float* dm_wd4_sum,
+	float* dm_n_rays)
 {
 	renderCUDA<NUM_CHANNELS> << <grid, block >> >(
 		ranges,
@@ -729,6 +770,16 @@ void BACKWARD::render(
 		dL_dmean2D,
 		dL_dnormal3D,
 		dL_dopacity,
-		dL_dcolors
+		dL_dcolors,
+		dL_dtransMat_norm_sum,
+		dL_dmean2D_norm_sum,
+		dL_dnormal3D_norm_sum,
+		dL_dopacity_norm_sum,
+		dm_w_sum,
+		dm_wd_sum,
+		dm_wd2_sum,
+		dm_wd3_sum,
+		dm_wd4_sum,
+		dm_n_rays
 		);
 }

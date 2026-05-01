@@ -124,7 +124,7 @@ __device__ bool compute_aabb(
 ) {
 	glm::vec3 t = glm::vec3(cutoff * cutoff, cutoff * cutoff, -1.0f);
 	float d = glm::dot(t, T[2] * T[2]);
-	if (d == 0.0) return false;
+	if (fabsf(d) < 1e-10f) return false;
 	glm::vec3 f = (1 / d) * t;
 
 	glm::vec2 p = glm::vec2(
@@ -139,6 +139,10 @@ __device__ bool compute_aabb(
 		);
 
 	glm::vec2 h = sqrt(max(glm::vec2(1e-4, 1e-4), h0));
+	// NaN/Inf guard
+	if (isnan(p.x) || isnan(p.y) || isinf(p.x) || isinf(p.y) ||
+	    isnan(h.x) || isnan(h.y) || isinf(h.x) || isinf(h.y))
+		return false;
 	point_image = {p.x, p.y};
 	extent = {h.x, h.y};
 	return true;
@@ -230,9 +234,14 @@ __global__ void preprocessCUDA(int P, int D, int M,
 		radius = ceil(max(max(extent.x, extent.y), cutoff * FilterSize));
 	}
 
+	// Sanity check: skip surfels with unreasonable radius
+	if (radius > 4096.0f || isnan(radius) || isinf(radius))
+		return;
+
 	uint2 rect_min, rect_max;
 	getRect(point_image, radius, rect_min, rect_max, grid);
-	if ((rect_max.x - rect_min.x) * (rect_max.y - rect_min.y) == 0)
+	// Unsigned subtraction guard: ensure rect_max >= rect_min
+	if (rect_max.x <= rect_min.x || rect_max.y <= rect_min.y)
 		return;
 
 	// Compute colors 

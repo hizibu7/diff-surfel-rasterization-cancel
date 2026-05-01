@@ -156,6 +156,16 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, torch::Te
 	const int R,
 	const torch::Tensor& binningBuffer,
 	const torch::Tensor& imageBuffer,
+	const torch::Tensor& dL_dtransMat_norm_sum,
+	const torch::Tensor& dL_dmean2D_norm_sum,
+	const torch::Tensor& dL_dnormal3D_norm_sum,
+	const torch::Tensor& dL_dopacity_norm_sum,
+	const torch::Tensor& dm_w_sum,
+	const torch::Tensor& dm_wd_sum,
+	const torch::Tensor& dm_wd2_sum,
+	const torch::Tensor& dm_wd3_sum,
+	const torch::Tensor& dm_wd4_sum,
+	const torch::Tensor& dm_n_rays,
 	const bool debug) 
 {
 
@@ -226,6 +236,16 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, torch::Te
 	  dL_dsh.contiguous().data<float>(),
 	  dL_dscales.contiguous().data<float>(),
 	  dL_drotations.contiguous().data<float>(),
+	  dL_dtransMat_norm_sum.numel() > 0 ? dL_dtransMat_norm_sum.contiguous().data<float>() : nullptr,
+	  dL_dmean2D_norm_sum.numel() > 0 ? dL_dmean2D_norm_sum.contiguous().data<float>() : nullptr,
+	  dL_dnormal3D_norm_sum.numel() > 0 ? dL_dnormal3D_norm_sum.contiguous().data<float>() : nullptr,
+	  dL_dopacity_norm_sum.numel() > 0 ? dL_dopacity_norm_sum.contiguous().data<float>() : nullptr,
+	  dm_w_sum.numel() > 0 ? dm_w_sum.contiguous().data<float>() : nullptr,
+	  dm_wd_sum.numel() > 0 ? dm_wd_sum.contiguous().data<float>() : nullptr,
+	  dm_wd2_sum.numel() > 0 ? dm_wd2_sum.contiguous().data<float>() : nullptr,
+	  dm_wd3_sum.numel() > 0 ? dm_wd3_sum.contiguous().data<float>() : nullptr,
+	  dm_wd4_sum.numel() > 0 ? dm_wd4_sum.contiguous().data<float>() : nullptr,
+	  dm_n_rays.numel() > 0 ? dm_n_rays.contiguous().data<float>() : nullptr,
 	  debug);
   }
 

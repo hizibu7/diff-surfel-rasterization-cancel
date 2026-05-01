@@ -10,7 +10,17 @@
 #
 
 from typing import NamedTuple
+import torch
 import torch.nn as nn
+
+_ns = {"transMat": torch.empty(0), "mean2D": torch.empty(0), "normal3D": torch.empty(0), "opacity": torch.empty(0), "w": torch.empty(0), "wd": torch.empty(0), "wd2": torch.empty(0), "wd3": torch.empty(0), "wd4": torch.empty(0), "n_rays": torch.empty(0)}
+def set_cancel_buffers(P, device):
+    for k in _ns: _ns[k] = torch.zeros(P, device=device)
+_lg = {"transMat": None, "mean2D": None, "opacity": None, "means3D": None}
+def get_cancel_buffers():
+    return {k: v.clone() for k,v in _ns.items()}
+def get_last_grads():
+    return {k: (v.clone() if v is not None else None) for k,v in _lg.items()}
 import torch
 from . import _C
 
@@ -127,6 +137,16 @@ class _RasterizeGaussians(torch.autograd.Function):
                 num_rendered,
                 binningBuffer,
                 imgBuffer,
+                _ns["transMat"],
+                _ns["mean2D"],
+                _ns["normal3D"],
+                _ns["opacity"],
+                _ns["w"],
+                _ns["wd"],
+                _ns["wd2"],
+                _ns["wd3"],
+                _ns["wd4"],
+                _ns["n_rays"],
                 raster_settings.debug)
 
         # Compute gradients for relevant tensors by invoking backward method
@@ -140,6 +160,10 @@ class _RasterizeGaussians(torch.autograd.Function):
                 raise ex
         else:
              grad_means2D, grad_colors_precomp, grad_opacities, grad_means3D, grad_cov3Ds_precomp, grad_sh, grad_scales, grad_rotations = _C.rasterize_gaussians_backward(*args)
+        _lg["transMat"] = grad_cov3Ds_precomp.detach().clone() if grad_cov3Ds_precomp is not None else None
+        _lg["mean2D"] = grad_means2D.detach().clone() if grad_means2D is not None else None
+        _lg["opacity"] = grad_opacities.detach().clone() if grad_opacities is not None else None
+        _lg["means3D"] = grad_means3D.detach().clone() if grad_means3D is not None else None
 
         grads = (
             grad_means3D,

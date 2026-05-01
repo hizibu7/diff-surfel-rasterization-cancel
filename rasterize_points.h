@@ -60,6 +60,16 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, torch::Te
 	const int R,
 	const torch::Tensor& binningBuffer,
 	const torch::Tensor& imageBuffer,
+	const torch::Tensor& dL_dtransMat_norm_sum,
+	const torch::Tensor& dL_dmean2D_norm_sum,
+	const torch::Tensor& dL_dnormal3D_norm_sum,
+	const torch::Tensor& dL_dopacity_norm_sum,
+	const torch::Tensor& dm_w_sum,
+	const torch::Tensor& dm_wd_sum,
+	const torch::Tensor& dm_wd2_sum,
+	const torch::Tensor& dm_wd3_sum,
+	const torch::Tensor& dm_wd4_sum,
+	const torch::Tensor& dm_n_rays,
 	const bool debug);
 		
 torch::Tensor markVisible(
