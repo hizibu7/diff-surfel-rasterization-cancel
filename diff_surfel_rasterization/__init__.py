@@ -13,7 +13,7 @@ from typing import NamedTuple
 import torch
 import torch.nn as nn
 
-_ns = {"transMat": torch.empty(0), "mean2D": torch.empty(0), "normal3D": torch.empty(0), "opacity": torch.empty(0), "w": torch.empty(0), "wd": torch.empty(0), "wd2": torch.empty(0), "wd3": torch.empty(0), "wd4": torch.empty(0), "n_rays": torch.empty(0)}
+_ns = {"transMat": torch.empty(0), "mean2D": torch.empty(0), "mean2D_sx": torch.empty(0), "mean2D_sy": torch.empty(0), "normal3D": torch.empty(0), "opacity": torch.empty(0), "w": torch.empty(0), "wd": torch.empty(0), "wd2": torch.empty(0), "wd3": torch.empty(0), "wd4": torch.empty(0), "n_rays": torch.empty(0)}
 def set_cancel_buffers(P, device):
     for k in _ns: _ns[k] = torch.zeros(P, device=device)
 _lg = {"transMat": None, "mean2D": None, "opacity": None, "means3D": None}
@@ -147,6 +147,8 @@ class _RasterizeGaussians(torch.autograd.Function):
                 _ns["wd3"],
                 _ns["wd4"],
                 _ns["n_rays"],
+                _ns["mean2D_sx"],
+                _ns["mean2D_sy"],
                 raster_settings.debug)
 
         # Compute gradients for relevant tensors by invoking backward method
