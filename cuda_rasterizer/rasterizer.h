@@ -95,6 +95,10 @@ namespace CudaRasterizer
 			float* dm_n_rays,
 			float* dL_dmean2D_sx_sum,
 			float* dL_dmean2D_sy_sum,
+			float* dL_dcolor_norm_sum,
+			float* dL_dnormal3D_sx_sum,
+			float* dL_dnormal3D_sy_sum,
+			float* dL_dnormal3D_sz_sum,
 			bool debug);
 	};
 };

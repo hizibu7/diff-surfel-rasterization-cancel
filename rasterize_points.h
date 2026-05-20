@@ -72,6 +72,10 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, torch::Te
 	const torch::Tensor& dm_n_rays,
 	const torch::Tensor& dL_dmean2D_sx_sum,
 	const torch::Tensor& dL_dmean2D_sy_sum,
+	const torch::Tensor& dL_dcolor_norm_sum,
+	const torch::Tensor& dL_dnormal3D_sx_sum,
+	const torch::Tensor& dL_dnormal3D_sy_sum,
+	const torch::Tensor& dL_dnormal3D_sz_sum,
 	const bool debug);
 		
 torch::Tensor markVisible(

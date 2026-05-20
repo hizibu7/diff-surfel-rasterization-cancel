@@ -168,6 +168,10 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, torch::Te
 	const torch::Tensor& dm_n_rays,
 	const torch::Tensor& dL_dmean2D_sx_sum,
 	const torch::Tensor& dL_dmean2D_sy_sum,
+	const torch::Tensor& dL_dcolor_norm_sum,
+	const torch::Tensor& dL_dnormal3D_sx_sum,
+	const torch::Tensor& dL_dnormal3D_sy_sum,
+	const torch::Tensor& dL_dnormal3D_sz_sum,
 	const bool debug) 
 {
 
@@ -250,6 +254,10 @@ std::tuple<torch::Tensor, torch::Tensor, torch::Tensor, torch::Tensor, torch::Te
 	  dm_n_rays.numel() > 0 ? dm_n_rays.contiguous().data<float>() : nullptr,
 	  dL_dmean2D_sx_sum.numel() > 0 ? dL_dmean2D_sx_sum.contiguous().data<float>() : nullptr,
 	  dL_dmean2D_sy_sum.numel() > 0 ? dL_dmean2D_sy_sum.contiguous().data<float>() : nullptr,
+	  dL_dcolor_norm_sum.numel() > 0 ? dL_dcolor_norm_sum.contiguous().data<float>() : nullptr,
+	  dL_dnormal3D_sx_sum.numel() > 0 ? dL_dnormal3D_sx_sum.contiguous().data<float>() : nullptr,
+	  dL_dnormal3D_sy_sum.numel() > 0 ? dL_dnormal3D_sy_sum.contiguous().data<float>() : nullptr,
+	  dL_dnormal3D_sz_sum.numel() > 0 ? dL_dnormal3D_sz_sum.contiguous().data<float>() : nullptr,
 	  debug);
   }
 

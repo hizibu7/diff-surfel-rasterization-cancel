@@ -173,7 +173,11 @@ renderCUDA(
 	float* __restrict__ dm_wd4_sum,
 	float* __restrict__ dm_n_rays,
 	float* __restrict__ dL_dmean2D_sx_sum,
-	float* __restrict__ dL_dmean2D_sy_sum)
+	float* __restrict__ dL_dmean2D_sy_sum,
+	float* __restrict__ dL_dcolor_norm_sum,
+	float* __restrict__ dL_dnormal3D_sx_sum,
+	float* __restrict__ dL_dnormal3D_sy_sum,
+	float* __restrict__ dL_dnormal3D_sz_sum)
 {
 	// We rasterize again. Compute necessary block info.
 	auto block = cg::this_thread_block();
@@ -350,6 +354,12 @@ renderCUDA(
 				// many that were affected by this Gaussian.
 				atomicAdd(&(dL_dcolors[global_id * C + ch]), dchannel_dcolor * dL_dchannel);
 			}
+			if (dL_dcolor_norm_sum != nullptr) {
+				float c0 = dchannel_dcolor * dL_dpixel[0];
+				float c1 = dchannel_dcolor * dL_dpixel[1];
+				float c2 = dchannel_dcolor * dL_dpixel[2];
+				atomicAdd(&dL_dcolor_norm_sum[global_id], sqrtf(c0*c0+c1*c1+c2*c2));
+			}
 
 			float dL_dz = 0.0f;
 			float dL_dweight = 0;
@@ -391,6 +401,12 @@ renderCUDA(
 				last_normal[ch] = normal[ch];
 				dL_dalpha += (normal[ch] - accum_normal_rec[ch]) * dL_dnormal2D[ch];
 				atomicAdd((&dL_dnormal3D[global_id * 3 + ch]), alpha * T * dL_dnormal2D[ch]);
+				if (dL_dnormal3D_sx_sum != nullptr) {
+					float nv = alpha * T * dL_dnormal2D[ch];
+					if (ch == 0) atomicAdd(&dL_dnormal3D_sx_sum[global_id], nv);
+					else if (ch == 1) atomicAdd(&dL_dnormal3D_sy_sum[global_id], nv);
+					else atomicAdd(&dL_dnormal3D_sz_sum[global_id], nv);
+				}
 			}
 #endif
 
@@ -757,7 +773,11 @@ void BACKWARD::render(
 	float* dm_wd4_sum,
 	float* dm_n_rays,
 	float* dL_dmean2D_sx_sum,
-	float* dL_dmean2D_sy_sum)
+	float* dL_dmean2D_sy_sum,
+	float* dL_dcolor_norm_sum,
+	float* dL_dnormal3D_sx_sum,
+	float* dL_dnormal3D_sy_sum,
+	float* dL_dnormal3D_sz_sum)
 {
 	renderCUDA<NUM_CHANNELS> << <grid, block >> >(
 		ranges,
@@ -790,6 +810,10 @@ void BACKWARD::render(
 		dm_wd4_sum,
 		dm_n_rays,
 		dL_dmean2D_sx_sum,
-		dL_dmean2D_sy_sum
+		dL_dmean2D_sy_sum,
+		dL_dcolor_norm_sum,
+		dL_dnormal3D_sx_sum,
+		dL_dnormal3D_sy_sum,
+		dL_dnormal3D_sz_sum
 		);
 }
